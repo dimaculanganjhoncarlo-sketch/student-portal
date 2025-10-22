@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ICCT Student Portal — Single File</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* ---------- Reset & base ---------- */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root{
+      --primary:#3b4ce6;
+      --accent:#9c88ff;
+      --muted:#7b7b9a;
+      --bg:#f4f6fb;
+      --card:#ffffff;
+    }
+    body{ font-family: Inter, system-ui, Arial; background:var(--bg); color:#222; min-height:100vh; }
+
+    /* ---------- Pages (login/register/dashboard) ---------- */
+    .page{ display:none; padding:28px; }
+    .page.active{ display:block; }
+
+    /* ---------- Centered container for login ---------- */
+    .center-wrap{ max-width:980px; margin:28px auto; }
+
+    /* ---------- Login / Welcome layout ---------- */
+    .split {
+      display:flex;
+      gap:24px;
+      border-radius:12px;
+      overflow:hidden;
+      box-shadow:0 10px 30px rgba(33,33,76,0.08);
+      background:linear-gradient(180deg,#fff,#fff);
+    }
+    .left, .right { padding:36px; }
+    .left{ flex:1; background:#0e0f1a; color:#fff; }
+    .right{ flex:1; background: linear-gradient(180deg,var(--accent),var(--primary)); color:#fff; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+
+    h1,h2,h3{ color:#111; }
+    .left h2{ color:#fff; margin-bottom:8px; }
+    .muted{ color:var(--muted); }
+
+    label{ display:block; font-size:13px; margin-bottom:6px; color:#ddd; }
+    input[type="text"], input[type="email"], input[type="password"], select {
+      width:100%; padding:10px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.06);
+      background:transparent; color:#fff; outline:none; margin-bottom:12px;
+    }
+    .left .btn { width:100%; padding:12px; border-radius:8px; border:none; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
+    .left .btn:hover{ background:#8a7bf2; }
+
+    .link-btn{ background:transparent; border:1px solid rgba(255,255,255,0.08); color:#fff; padding:8px 12px; border-radius:6px; cursor:pointer; }
+
+    .right h1{ margin-bottom:8px; font-size:28px; }
+    .right p{ opacity:0.95; }
+
+    /* ---------- Registration form ---------- */
+    .card { background:var(--card); padding:22px; border-radius:12px; box-shadow:0 6px 16px rgba(33,33,76,0.06); max-width:760px; margin:18px auto; }
+    .form-row{ display:flex; gap:12px; margin-bottom:12px; }
+    .form-row input{ flex:1; padding:10px; border-radius:8px; border:1px solid #dfe6ff; background:#fff; color:#222; }
+
+    .submit-btn{ background:var(--primary); color:#fff; padding:10px 14px; border:none; border-radius:8px; cursor:pointer; font-weight:600; }
+    .submit-btn:hover{ filter:brightness(.97); }
+
+    /* ---------- Dashboard Top nav ---------- */
+    header.top-nav{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      background:linear-gradient(90deg,var(--primary),var(--accent)); color:#fff;
+      padding:12px 18px; box-shadow:0 6px 18px rgba(59,76,230,0.12);
+    }
+    .brand{ display:flex; align-items:center; gap:12px; font-weight:700; }
+    .brand .logo{ background:rgba(255,255,255,0.18); padding:8px; border-radius:8px; }
+
+    nav.menu{ display:flex; gap:8px; align-items:center; }
+    nav.menu button{
+      background:transparent; border:none; color:rgba(255,255,255,0.95);
+      padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600;
+    }
+    nav.menu button.active, nav.menu button:hover{ background:rgba(255,255,255,0.12); }
+
+    .top-actions{ display:flex; gap:10px; align-items:center; }
+    .top-actions .logout{ background:#ff6b6b; color:#fff; border:none; padding:8px 10px; border-radius:8px; cursor:pointer; }
+
+    /* ---------- Dashboard layout / content ---------- */
+    .dash-wrap{ max-width:1150px; margin:18px auto 80px; }
+    .dash-grid{ display:grid; grid-template-columns: 1fr 360px; gap:18px; align-items:start; }
+
+    .panel{ background:var(--card); border-radius:12px; padding:16px; box-shadow:0 6px 16px rgba(33,33,76,0.04); }
+    .panel h3{ margin-bottom:10px; color:var(--primary); }
+
+    /* small tables & lists */
+    table.small { width:100%; border-collapse:collapse; font-size:14px; }
+    table.small th, table.small td { padding:8px 10px; border-bottom:1px dashed #eee; text-align:left; }
+    .pill { display:inline-block; padding:6px 10px; border-radius:999px; background:#eef0ff; color:var(--primary); font-weight:600; }
+
+    /* calendar small */
+    .calendar-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+    .cal-day{ background:#fbfbff; padding:8px; border-radius:8px; text-align:center; border:1px solid #f0f2ff; }
+    .cal-day.highlight{ background:var(--primary); color:#fff; font-weight:700; }
+
+    /* responsive */
+    @media (max-width:940px){
+      .dash-grid{ grid-template-columns:1fr; }
+      .split{ flex-direction:column; }
+      .left .input, .right{ padding:20px; }
+      nav.menu{ overflow:auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======= LOGIN PAGE ======= -->
+  <div id="loginPage" class="page active">
+    <div class="center-wrap">
+      <div class="split">
+        <!-- LEFT: login form -->
+        <div class="left">
+          <h2>Student Portal Login</h2>
+          <p class="muted" style="margin-bottom:18px;">Enter your registered email or name and password to continue.</p>
+
+          <form id="loginForm">
+            <label for="username">Email or Name</label>
+            <input id="username" type="text" placeholder="you@example.com or John" required>
+
+            <label for="password">Password</label>
+            <input id="password" type="password" placeholder="••••••••" required>
+
+            <div style="margin-top:12px;">
+              <button class="btn" type="submit">Login</button>
+            </div>
+          </form>
+
+          <p class="signup-text" style="margin-top:16px;color:#bbb;text-align:center;">
+            Don't have an account?
+            <button class="link-btn" id="gotoRegister">Register</button>
+          </p>
+        </div>
+
+        <!-- RIGHT: welcome -->
+        <div class="right">
+          <h1>Welcome to ICCT</h1>
+          <p>Student Portal</p>
+          <img src="https://www.edarabia.com/wp-content/uploads/2019/11/icct-colleges-rizal-philippines.jpg" alt="students" style="width:120px;margin-top:18px;opacity:.95;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= REGISTER PAGE ======= -->
+  <div id="registerPage" class="page">
+    <div class="card">
+      <h2 style="margin-bottom:10px;color:var(--primary)">Student Registration</h2>
+      <p class="muted" style="margin-bottom:12px;">Fill in the details below (sample/dummy only).</p>
+
+      <form id="registerForm">
+        <div class="form-row"><input id="fname" placeholder="First name" required></div>
+        <div class="form-row"><input id="lname" placeholder="Last name" required></div>
+        <div class="form-row"><input id="regEmail" type="email" placeholder="Email" required></div>
+        <div class="form-row"><input id="regPassword" type="password" placeholder="Password" required></div>
+        <div style="display:flex;gap:12px;">
+          <button class="submit-btn" type="submit">Create account</button>
+          <button type="button" class="link-btn" id="backToLogin">Back to Login</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======= DASHBOARD PAGE ======= -->
+  <div id="dashboardPage" class="page">
+    <header class="top-nav">
+      <div class="brand">
+        <div class="logo">ICCT</div>
+        <div>
+          <div style="font-weight:700">ICCT Student Portal</div>
+          <div style="font-size:12px;opacity:.85">Antipolo Campus</div>
+        </div>
+      </div>
+
+      <nav class="menu" id="mainMenu">
+        <button data-section="announcements" class="active">Announcements</button>
+        <button data-section="schoolyear">School Year</button>
+        <button data-section="payments">Payments</button>
+        <button data-section="subjects">Subjects</button>
+        <button data-section="schedule">Schedule</button>
+        <button data-section="grades">Grades</button>
+        <button data-section="profile">Profile</button>
+        <button data-section="calendar">Calendar</button>
+        <button data-section="account">Account</button>
+      </nav>
+
+      <div class="top-actions">
+        <div style="text-align:right;">
+          <div id="studentDisplay" style="font-weight:700">Student</div>
+          <div style="font-size:12px;opacity:.9" id="studentEmail">email@example.com</div>
+        </div>
+        <button class="logout" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <div class="dash-wrap">
+      <div class="dash-grid">
+        <!-- left: main content -->
+        <div>
+          <!-- ANNOUNCEMENTS -->
+          <div id="announcements" class="panel dashboard-section active">
+            <h3>📢 Announcements</h3>
+            <ul style="margin-left:14px; margin-top:10px; color:#444; line-height:1.6;">
+              <li><b>Midterm Exams:</b> Oct 10–16, 2025 — check your schedule.</li>
+              <li><b>Enrollment:</b> Next trimester enrollment opens Nov 1, 2025.</li>
+              <li><b>Holiday:</b> School closed Dec 24–26, 2025.</li>
+            </ul>
+          </div>
+
+          <!-- SCHOOL YEAR -->
+          <div id="schoolyear" class="panel dashboard-section" style="display:none;">
+            <h3>📅 School Year & Term</h3>
+            <p class="muted">Current academic details (sample):</p>
+            <table class="small" style="margin-top:8px">
+              <tr><th>School Year</th><td>2025 - 2026</td></tr>
+              <tr><th>Term</th><td>1st Semester</td></tr>
+              <tr><th>Enrollment Status</th><td><span class="pill">Open</span></td></tr>
+            </table>
+          </div>
+
+          <!-- PAYMENTS -->
+          <div id="payments" class="panel dashboard-section" style="display:none;">
+            <h3>💳 Payments / Tuition</h3>
+            <p class="muted">Sample payment records:</p>
+            <table class="small">
+              <thead><tr><th>Item</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Tuition Fee</td><td>₱55,500.00</td><td style="color:green">Paid</td></tr>
+                <tr><td>Library Fee</td><td>₱1,200.00</td><td style="color:red">Due</td></tr>
+                <tr><td>Miscellaneous</td><td>₱800.00</td><td style="color:orange">Partial</td></tr>
+              </tbody>
+            </table>
+            <div style="margin-top:12px;">
+              <button class="submit-btn">Pay Now (demo)</button>
+            </div>
+          </div>
+
+          <!-- SUBJECTS / ENROLLMENT -->
+          <div id="subjects" class="panel dashboard-section" style="display:none;">
+            <h3>📚 Subjects & Enrollment</h3>
+            <p class="muted">Offered subjects (sample):</p>
+            <table class="small">
+              <thead><tr><th>Code</th><th>Subject</th><th>Units</th></tr></thead>
+              <tbody>
+                <tr><td>IT101</td><td>Intro to Computing</td><td>3</td></tr>
+                <tr><td>CS201</td><td>Data Structures</td><td>4</td></tr>
+                <tr><td>MATH101</td><td>College Algebra</td><td>3</td></tr>
+              </tbody>
+            </table>
+            <div style="margin-top:12px;"><button class="submit-btn">Enroll for Next Trimester</button></div>
+          </div>
+
+          <!-- SCHEDULE -->
+          <div id="schedule" class="panel dashboard-section" style="display:none;">
+            <h3>🗓️ Weekly Schedule</h3>
+            <p class="muted">Mon–Sun (sample)</p>
+            <table class="small">
+              <thead><tr><th>Day</th><th>Subject</th><th>Time</th><th>Room</th></tr></thead>
+              <tbody>
+                <tr><td>Monday</td><td>IT101</td><td>8:00–10:00</td><td>Room 101</td></tr>
+                <tr><td>Tuesday</td><td>CS201</td><td>10:00–12:00</td><td>Room 102</td></tr>
+                <tr><td>Wednesday</td><td>MATH101</td><td>1:00–3:00</td><td>Room 103</td></tr>
+                <tr><td>Thursday</td><td>IT101 Lab</td><td>2:00–4:00</td><td>Lab A</td></tr>
+                <tr><td>Friday</td><td>Elective</td><td>9:00–11:00</td><td>Room 201</td></tr>
+                <tr><td>Saturday</td><td>None</td><td>-</td><td>-</td></tr>
+                <tr><td>Sunday</td><td>Holiday</td><td>-</td><td>-</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- GRADES -->
+          <div id="grades" class="panel dashboard-section" style="display:none;">
+            <h3>📝 Grades</h3>
+            <p class="muted">Semester grades (sample)</p>
+            <table class="small">
+              <thead><tr><th>Subject</th><th>Midterm</th><th>Final</th><th>Grade</th></tr></thead>
+              <tbody>
+                <tr><td>IT101</td><td>85</td><td>90</td><td>1.5</td></tr>
+                <tr><td>CS201</td><td>80</td><td>88</td><td>2.0</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- PROFILE -->
+          <div id="profile" class="panel dashboard-section" style="display:none;">
+            <h3>👤 Profile</h3>
+            <p class="muted">Your basic profile (sample)</p>
+            <table class="small">
+              <tbody>
+                <tr><th>Name</th><td id="pf-name">—</td></tr>
+                <tr><th>Email</th><td id="pf-email">—</td></tr>
+                <tr><th>Student No.</th><td>11183021 (sample)</td></tr>
+                <tr><th>Program</th><td>BS Information Technology</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- CALENDAR -->
+          <div id="calendar" class="panel dashboard-section" style="display:none;">
+            <h3>📆 Calendar & Events</h3>
+            <p class="muted">Sample month view</p>
+            <div style="margin-top:12px;" class="calendar-grid">
+              <div class="cal-day">Sun</div><div class="cal-day">Mon</div><div class="cal-day">Tue</div>
+              <div class="cal-day">Wed</div><div class="cal-day">Thu</div><div class="cal-day highlight">10</div>
+              <div class="cal-day">Sat</div>
+              <div class="cal-day">11</div><div class="cal-day">12</div><div class="cal-day">13</div>
+              <div class="cal-day">14</div><div class="cal-day">15</div><div class="cal-day">16</div><div class="cal-day">17</div>
+            </div>
+            <p style="margin-top:12px;" class="muted">Highlighted days = important events (sample)</p>
+          </div>
+
+          <!-- ACCOUNT -->
+          <div id="account" class="panel dashboard-section" style="display:none;">
+            <h3>⚙️ Account Info</h3>
+            <p class="muted">Change password & account settings (demo only)</p>
+            <div style="margin-top:10px;">
+              <input id="newPass" type="password" placeholder="New password" style="padding:8px;border-radius:8px;border:1px solid #e6e9ff;width:260px;">
+              <button style="margin-left:8px;" class="submit-btn" id="changePassBtn">Change</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- right: small info panels -->
+        <aside>
+          <div class="panel" style="margin-bottom:12px;">
+            <h3>Profile Summary</h3>
+            <p style="margin-bottom:8px;"><strong id="sideName">Student Name</strong></p>
+            <p style="font-size:13px;color:var(--muted)" id="sideEmail">email@example.com</p>
+          </div>
+
+          <div class="panel" style="margin-bottom:12px;">
+            <h3>Quick Links</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              <button class="link-btn" onclick="openSection('grades')">View Grades</button>
+              <button class="link-btn" onclick="openSection('schedule')">View Schedule</button>
+              <button class="link-btn" onclick="openSection('payments')">Pay Fees</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Progress</h3>
+            <p class="muted">Assignments completion (sample)</p>
+            <div style="margin-top:10px;background:#f1f3ff;border-radius:8px;padding:6px;">
+              <div style="width:58%; background:var(--primary); color:#fff; padding:6px; border-radius:6px; text-align:center; font-weight:700;">58%</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= SCRIPTS (all in-file) ======= -->
+  <script>
+    // ---------- helper: show page (login / register / dashboard) ----------
+    function showPage(id){
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      // if showing dashboard, default section to announcements
+      if(id === 'dashboardPage') setMenuActive('announcements');
+    }
+
+    // ---------- helper: open dashboard section ----------
+    function setMenuActive(section){
+      // menu buttons
+      document.querySelectorAll('nav.menu button').forEach(btn=>{
+        btn.classList.toggle('active', btn.dataset.section === section);
+      });
+      // sections
+      document.querySelectorAll('.dashboard-section').forEach(sec=>{
+        sec.style.display = (sec.id === section) ? 'block' : 'none';
+      });
+    }
+    function openSection(name){ setMenuActive(name); }
+
+    // ---------- register/login logic (localStorage simple) ----------
+    const registerForm = document.getElementById('registerForm');
+    const loginForm = document.getElementById('loginForm');
+
+    // navigate buttons
+    document.getElementById('gotoRegister').addEventListener('click', ()=> showPage('registerPage'));
+    document.getElementById('backToLogin').addEventListener('click', ()=> showPage('loginPage'));
+
+    // register: save minimal user object
+    registerForm.addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      const user = {
+        fname: document.getElementById('fname').value.trim(),
+        lname: document.getElementById('lname').value.trim(),
+        email: document.getElementById('regEmail').value.trim().toLowerCase(),
+        password: document.getElementById('regPassword').value
+      };
+      // basic validation
+      if(!user.fname || !user.lname || !user.email || !user.password){
+        alert('Please complete all fields.');
+        return;
+      }
+      localStorage.setItem('studentUser', JSON.stringify(user));
+      alert('Registration saved (demo). Please login.');
+      // clear register fields
+      registerForm.reset();
+      showPage('loginPage');
+    });
+
+    // login: check localStorage user
+    loginForm.addEventListener('submit', (ev)=>{
+      ev.preventDefault();
+      const input = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value;
+      const saved = JSON.parse(localStorage.getItem('studentUser'));
+      if(!saved){
+        alert('No registered account found. Please register first.');
+        showPage('registerPage');
+        return;
+      }
+
+      // allow login by email or first name or "first last"
+      const inputLower = input.toLowerCase();
+      const nameCombo = (saved.fname + ' ' + saved.lname).toLowerCase();
+      const allowed = (inputLower === saved.email) || (inputLower === saved.fname.toLowerCase()) || (inputLower === nameCombo);
+
+      if(allowed && pass === saved.password){
+        // populate profile displays
+        const fullName = saved.fname + ' ' + saved.lname;
+        document.getElementById('pf-name').textContent = fullName;
+        document.getElementById('pf-email').textContent = saved.email;
+        document.getElementById('sideName').textContent = fullName;
+        document.getElementById('sideEmail').textContent = saved.email;
+        document.getElementById('studentDisplay').textContent = saved.fname;
+        document.getElementById('studentEmail').textContent = saved.email;
+
+        // show dashboard
+        showPage('dashboardPage');
+        // default to announcements
+        openSection('announcements');
+      } else {
+        alert('Invalid credentials. Please check and try again.');
+      }
+    });
+
+    // top nav menu clicks -> open section
+    document.querySelectorAll('nav.menu button').forEach(b=>{
+      b.addEventListener('click', ()=> openSection(b.dataset.section));
+    });
+
+    // logout
+    document.getElementById('logoutBtn').addEventListener('click', ()=>{
+      // (optional) clear some state
+      // show login
+      showPage('loginPage');
+      // clear login inputs
+      document.getElementById('loginForm').reset();
+    });
+
+    // change password demo (updates localStorage)
+    document.getElementById('changePassBtn').addEventListener('click', ()=>{
+      const newp = document.getElementById('newPass').value;
+      const saved = JSON.parse(localStorage.getItem('studentUser'));
+      if(!saved){ alert('No user stored.'); return; }
+      if(!newp){ alert('Enter new password.'); return; }
+      saved.password = newp;
+      localStorage.setItem('studentUser', JSON.stringify(saved));
+      alert('Password changed (demo).');
+      document.getElementById('newPass').value = '';
+    });
+
+    // small convenience: open announcements on load if dashboard shown
+    (function init(){
+      // nothing else needed
+    })();
+  </script>
+</body>
+</html>
